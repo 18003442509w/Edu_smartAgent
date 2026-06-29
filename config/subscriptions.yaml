@@ -1,0 +1,148 @@
+# =============================================================================
+# Smart Education Multi-Agent System — Subscriptions & Retrieval Weights
+# =============================================================================
+# Retrieval fusion weights (BM25 + Vector + Graph) with per-subject overrides.
+# Agent subscription topics for inter-agent communication.
+
+version: "1.0"
+updated: "2026-06-12"
+
+# ── Retrieval Fusion Weights ────────────────────────────────────────────────
+retrieval_weights:
+  # Default weights used when no subject-specific override applies
+  default:
+    bm25: 0.40       # Sparse lexical search (keyword matching)
+    vector: 0.35     # Dense semantic search (embedding similarity)
+    graph: 0.25      # Knowledge graph traversal (structural relevance)
+
+  # Subject-specific overrides based on content characteristics
+  subjects:
+    # Math: benefit from exact formula/term matching → boost BM25
+    math:
+      bm25: 0.50
+      vector: 0.30
+      graph: 0.20
+      subjects: ["数学"]
+      rationale: "数学公式和术语需要精确匹配，BM25关键词搜索效果更好"
+
+    # Language (Chinese/English): benefit from semantic understanding → boost Vector
+    language:
+      bm25: 0.25
+      vector: 0.55
+      graph: 0.20
+      subjects: ["语文", "英语"]
+      rationale: "语言类学科需要语义理解，向量检索捕捉语境和含义"
+
+    # Sciences: benefit from knowledge graph structure → boost Graph
+    science:
+      bm25: 0.30
+      vector: 0.30
+      graph: 0.40
+      subjects: ["物理", "化学", "生物"]
+      rationale: "理科知识体系结构性强，知识图谱可以捕获概念间的关系"
+
+    # Humanities: balanced with slight semantic preference
+    humanities:
+      bm25: 0.30
+      vector: 0.45
+      graph: 0.25
+      subjects: ["历史", "地理", "政治"]
+      rationale: "文科需要语义理解，同时知识点之间存在时序和因果联系"
+
+    # Comprehensive subjects: heavy graph emphasis
+    comprehensive:
+      bm25: 0.20
+      vector: 0.30
+      graph: 0.50
+      subjects: []
+      rationale: "综合性学科知识网络复杂，以图检索为主"
+
+# ── RRF Fusion Parameters ───────────────────────────────────────────────────
+rrf_fusion:
+  k_constant: 60                      # RRF k constant
+  min_results_per_source: 5           # Minimum results from each source
+  max_total_results: 50               # Maximum fused results
+  deduplication: true                 # Remove duplicate docs across sources
+  dedup_threshold: 0.95               # Similarity threshold for dedup
+  score_normalization: "min_max"      # min_max | z_score | none
+
+# ── Reranker Configuration ──────────────────────────────────────────────────
+reranker:
+  enabled: true
+  model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+  top_k_before_rerank: 100            # Fetch top-K from fusion before reranking
+  top_k_after_rerank: 20              # Return top-K after reranking
+  batch_size: 32                      # Batch size for reranker inference
+  timeout_ms: 5000
+
+# ── Agent Subscription Topics ───────────────────────────────────────────────
+agent_subscriptions:
+  # Meta-Orchestrator subscribes to all high-level topics
+  meta-orchestrator:
+    topics:
+      - "orchestrator.control"        # Orchestration commands
+      - "session.lifecycle"           # Session start/end events
+      - "task.status"                 # Task progress updates
+      - "agent.heartbeat"             # Agent health pings
+      - "system.alert"                # System-level alerts
+    qos: 2                           # At-least-once delivery
+
+  # Teaching Agent topics
+  teaching-agent:
+    topics:
+      - "teaching.request"            # Incoming teaching requests
+      - "teaching.exercise"           # Exercise-related events
+      - "teaching.diagnosis"          # Diagnosis results
+      - "student.interaction"         # Student direct interactions
+      - "knowledge.update"            # Knowledge base updates
+    qos: 1
+
+  # Notetaking Agent topics
+  notetaking-agent:
+    topics:
+      - "notetaking.request"          # Incoming note requests
+      - "notetaking.document"         # Document processing events
+      - "notetaking.structure"        # Note structuring events
+      - "knowledge.update"            # Knowledge base updates
+    qos: 1
+
+  # Analytics Agent topics
+  analytics-agent:
+    topics:
+      - "analytics.request"           # Incoming analysis requests
+      - "analytics.report"            # Report generation events
+      - "analytics.alert"             # Alert and warning events
+      - "score.update"                # Score data changes
+      - "student.milestone"           # Student achievement milestones
+    qos: 1
+
+# ── Topic Configuration ─────────────────────────────────────────────────────
+topic_config:
+  retention_hours: 72                 # How long messages stay on topics
+  max_message_size_kb: 256
+  partition_count: 4                  # For parallel consumption
+  dead_letter_enabled: true
+  dead_letter_retention_hours: 168    # 7 days for dead letters
+  replay_enabled: true                # Allow replaying past messages
+
+# ── WebSocket Event Subscriptions ───────────────────────────────────────────
+websocket_events:
+  # Events pushed to clients via WebSocket
+  student_events:
+    - "teaching.response"
+    - "exercise.result"
+    - "note.ready"
+    - "learning_path.updated"
+    - "analysis.ready"
+
+  teacher_events:
+    - "class.overview_updated"
+    - "alert.raised"
+    - "report.generated"
+    - "student.anomaly_detected"
+
+  admin_events:
+    - "system.alert"
+    - "agent.status_changed"
+    - "metrics.anomaly"
+    - "evolution.cycle_completed"

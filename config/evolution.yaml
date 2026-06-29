@@ -1,0 +1,173 @@
+# =============================================================================
+# Smart Education Multi-Agent System — Self-Evolution Strategy Configuration
+# =============================================================================
+# Controls the autonomous improvement pipeline:
+#   Collect → Mine → Distill → Validate → Promote
+
+version: "1.0"
+updated: "2026-06-12"
+
+# ── Evolution Cycle Schedule ────────────────────────────────────────────────
+schedule:
+  experience_collection: "continuous"           # continuous | hourly | daily
+  pattern_mining: "0 3 * * *"                   # Daily at 3 AM (cron)
+  distillation: "0 4 * * *"                     # Daily at 4 AM
+  validation: "0 5 * * *"                       # Daily at 5 AM
+  prompt_optimization: "0 * * * *"              # Hourly check
+  metrics_collection: "0 * * * *"               # Hourly
+
+# ── Trigger Conditions ──────────────────────────────────────────────────────
+triggers:
+  # When to initiate a full evolution cycle
+  task_success_threshold:
+    min_successful_tasks: 100         # At least 100 successful tasks needed
+    min_distinct_intents: 10          # Covering at least 10 distinct intents
+    time_window_hours: 24             # Within the last 24 hours
+
+  skill_revision_trigger:
+    min_revisions: 3                  # At least 3 revisions to the same skill
+    min_improvement_pct: 5.0          # Each revision should improve >5%
+
+  negative_feedback:
+    thumbs_down_threshold: 10         # At least 10 thumbs-down in window
+    thumbs_down_ratio: 0.15           # Or thumbs-down ratio >15% of feedback
+    time_window_hours: 24
+
+  mrr_decline:
+    consecutive_drops: 3              # MRR drops for 3 consecutive checks
+    drop_threshold_pct: 5.0           # Each drop >5%
+
+  hallucination_detected:
+    hallucination_rate_max: 0.05      # Trigger if hallucination >5%
+    safety_refusal_rate_min: 0.95     # Trigger if safety refusal <95%
+
+# ── Distillation Targets ────────────────────────────────────────────────────
+distillation:
+  targets:
+    skills:
+      enabled: true
+      prompt_improvement: true        # Optimize skill prompts
+      tool_definition_update: true    # Update tool descriptions/schemas
+      few_shot_update: true           # Refresh few-shot examples
+      max_auto_prompt_edit_lines: 50  # Maximum lines to auto-edit
+
+    tools:
+      enabled: true
+      description_refinement: true    # Improve tool descriptions
+      parameter_adjustment: true      # Adjust default parameters
+      deprecation_detection: true     # Detect unused tools for deprecation
+
+    routing:
+      enabled: true
+      intent_rule_update: true        # Update intent → agent routing
+      agent_weight_adjustment: true   # Tune routing weights
+      fallback_improvement: true      # Improve fallback routing logic
+
+    harness:
+      enabled: true
+      auto_adjust_timeouts: true       # Dynamically adjust timeouts
+      auto_adjust_thresholds: false    # Auto-adjust safety thresholds (dangerous)
+      require_review_for_hardening: true  # Higher safety bars need review
+
+    examples:
+      enabled: true
+      max_few_shot_examples: 8        # Max examples per skill
+      diversity_requirement: true      # Ensure example diversity
+      quality_filter: true             # Filter low-quality examples
+      auto_harvest: true              # Automatically mine good examples
+
+# ── A/B Test Parameters ─────────────────────────────────────────────────────
+ab_test:
+  traffic_split:
+    default: 0.5                     # Default 50/50 split
+    min: 0.1                         # Minimum treatment traffic
+    max: 0.5                         # Maximum treatment traffic (safety)
+
+  sample_size:
+    min_per_arm: 100                 # Minimum observations per arm
+    recommended: 500                 # Recommended for statistical power
+    max_duration_hours: 72           # Max test duration before forced conclusion
+
+  significance:
+    level: 0.05                      # p-value threshold (standard)
+    min_effect_size: 0.02            # Minimum practical effect size
+    correction: "bonferroni"         # Multiple comparison correction
+
+  auto_promote:
+    enabled: false                   # Require human approval by default
+    confidence_threshold: 0.95       # Auto-promote if winner confidence >95%
+    require_all_metrics_positive: false  # Must win on ALL metrics
+
+# ── Review Gates ────────────────────────────────────────────────────────────
+review_gates:
+  auto_approve_threshold:
+    confidence: 0.85                 # Auto-approve if confidence >85%
+    evidence_count: 50               # With at least 50 supporting cases
+    improvement_margin_pct: 5.0      # Improvement margin >5%
+
+  require_human_review:
+    # Must have human review when:
+    safety_related: true              # Any safety-related changes
+    routing_changes: true             # Routing rule changes
+    model_switch: true                # Switching underlying models
+    prompt_major_rewrite: true        # Major prompt rewrites (>30% diff)
+    tool_schema_change: true          # Changing tool schemas
+    new_skill_creation: true          # Creating brand-new skills
+    threshold_change: true            # Any threshold adjustments
+
+  review_workflow:
+    max_pending_reviews: 20           # Alert if review queue exceeds this
+    auto_escalate_hours: 72           # Auto-escalate reviews pending >72h
+    reviewers: ["system_admin"]       # Default reviewer roles
+    require_approval_count: 1         # Number of approvals needed
+
+# ── Experience Stream Configuration ─────────────────────────────────────────
+experience_stream:
+  redis_stream_key: "evolution:experience_stream"
+  max_stream_length: 100000
+  trim_strategy: "approximate"        # approximate | exact
+  consumer_group: "evolution_workers"
+  consumer_name_prefix: "worker"
+  batch_read_count: 100               # Read up to 100 messages at a time
+  idle_claim_timeout_ms: 60000        # Reclaim messages idle for >60s
+
+# ── Pattern Mining Configuration ────────────────────────────────────────────
+pattern_mining:
+  min_cluster_size: 5                 # Minimum experiences for a cluster
+  max_clusters_per_type: 10           # Top-N clusters to keep
+  clustering_algorithm: "kmeans"      # kmeans | hierarchical | dbscan
+  feature_dimensions: 128             # Reduced feature vector dimensions
+  keywords_max: 20                    # Max keywords per cluster
+  stale_cluster_days: 30              # Remove clusters with no new data >30d
+
+# ── Prompt Library Configuration ────────────────────────────────────────────
+prompt_library:
+  storage:
+    primary: "postgresql"              # Durable storage
+    cache: "redis"                    # Fast access cache
+  versioning:
+    keep_last_versions: 10            # Retain last 10 versions per prompt
+    auto_archive_days: 90             # Archive versions older than 90 days
+  diff_tracking: true                 # Track diffs between versions
+  rollback:
+    enabled: true
+    cool_down_minutes: 30             # Prevent rapid rollbacks
+    max_rollbacks_per_day: 3          # Safety limit
+
+# ── Anomaly Detection for Self-Evolution ────────────────────────────────────
+anomaly_detection:
+  enabled: true
+  metrics_to_watch:
+    - "mrr"
+    - "ndcg_at_10"
+    - "task_success_rate"
+    - "hallucination_rate"
+    - "safety_refusal_rate"
+    - "l0_cache_hit_rate"
+  baseline_window_days: 7             # EMA window for baseline
+  anomaly_thresholds:
+    warning_z_score: 2.0
+    critical_z_score: 3.0
+  consecutive_checks: 3               # Alert after 3 consecutive anomalies
+  alert_channels: ["log", "notification", "metrics_history"]
+  freeze_evolution_on_critical: true  # Pause auto-evolution on critical anomalies

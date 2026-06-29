@@ -1,0 +1,48 @@
+# Web Framework
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+python-jose[cryptography]==3.3.0
+python-multipart==0.0.12
+websockets==14.1
+bcrypt==4.2.1
+
+# Database
+sqlalchemy[asyncio]==2.0.35
+asyncpg==0.30.0
+alembic==1.14.0
+pgvector==0.3.6
+
+# Redis
+redis==5.2.0
+hiredis==2.4.0
+
+# Neo4j
+neo4j==5.27.0
+
+# AI / LLM
+openai==1.55.0
+tiktoken==0.8.0
+
+# Retrieval
+rank-bm25==0.2.2
+sentence-transformers==3.3.0
+
+# Task Queue
+celery==5.4.0
+
+# Monitoring
+prometheus-client==0.21.0
+
+# Data Processing
+numpy>=1.26.0,<2.0.0
+pandas==2.2.0
+scikit-learn==1.5.0
+openpyxl==3.1.5
+
+# Utils
+pydantic==2.10.0
+pydantic-settings==2.6.0
+httpx==0.28.0
+python-dotenv==1.0.1
+PyYAML==6.0.2
+tenacity==9.0.0

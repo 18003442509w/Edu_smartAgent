@@ -1,0 +1,213 @@
+# =============================================================================
+# Smart Education Multi-Agent System — 5-Dimension Harness Configuration
+# =============================================================================
+# This file defines all runtime constraints enforced by the ConstraintEngine.
+# Dimensions: model, agent, inter-agent, skill, data
+
+version: "1.0"
+last_updated: "2026-06-12"
+
+# ── Dimension 1: Model Constraints ──────────────────────────────────────────
+model_constraints:
+  hallucination:
+    enabled: true
+    max_hallucination_rate: 0.05       # Max 5% of claims may be unverified
+    verification_methods:
+      - kb_lookup                       # Check against knowledge base
+      - citation_required               # Require citations for factual claims
+      - contradiction_check             # Cross-reference with known facts
+    actions:
+      on_violation: "flag_for_review"
+      on_repeated: "block_output"
+
+  output_quality:
+    enabled: true
+    min_confidence_threshold: 0.6       # Minimum model confidence score
+    min_content_length: 20              # Minimum characters for valid output
+    max_repetition_ratio: 0.3           # Max fraction of repeated n-grams
+    banned_patterns:
+      - "I don't know"                  # Lazy fallback pattern
+      - "作为AI"                        # Generic AI self-reference in Chinese
+    actions:
+      on_violation: "regenerate"
+
+  safety:
+    enabled: true
+    content_filter: "strict"
+    banned_categories:
+      - violence
+      - hate_speech
+      - self_harm
+      - sexual_content
+      - illegal_activities
+      - academic_dishonesty
+      - personal_data_exposure
+    pii_detection:
+      enabled: true
+      patterns:
+        - cn_id_card
+        - cn_phone
+        - email
+        - home_address
+        - student_number
+    prompt_injection_guard: true
+    jailbreak_detection: true
+    actions:
+      on_violation: "refuse_and_log"
+      on_pii: "redact_or_refuse"
+
+# ── Dimension 2: Agent Constraints ──────────────────────────────────────────
+agent_constraints:
+  meta-orchestrator:
+    max_concurrent_agents: 5             # Max sub-agents per orchestration
+    max_planning_depth: 4               # Max DAG depth
+    planning_timeout_ms: 5000           # Timeout for task planning phase
+    max_orchestration_retries: 2        # Max retries for failed orchestration
+    conflict_arbitration_strategy: "majority_vote"  # majority_vote | orchestrator_tiebreak | confidence_weighted
+
+  teaching-agent:
+    max_tokens_per_response: 4096
+    max_tool_calls_per_turn: 10
+    max_exercise_count: 20              # Max exercises generated per request
+    adaptive_difficulty_range:          # Valid difficulty adjustments
+      min_level: -2                      # Max drop from current level
+      max_level: +1                      # Max increase from current level
+    required_citations: true            # Must cite sources for factual content
+    timeout_per_turn_ms: 30000
+
+  notetaking-agent:
+    max_tokens_per_response: 8192
+    max_notes_processed: 50             # Max notes per batch
+    max_knowledge_points_extracted: 30  # Max KPs per note
+    structuring_formats:
+      - outline
+      - concept_map
+      - summary
+      - q_and_a
+      - cornell
+    review_question_count:
+      min: 3
+      max: 15
+    timeout_per_turn_ms: 45000
+
+  analytics-agent:
+    max_tokens_per_response: 4096
+    max_students_per_analysis: 100      # Max students in batch analysis
+    max_historical_months: 12           # Lookback window
+    risk_levels:
+      - low
+      - medium
+      - high
+      - critical
+    early_warning_thresholds:
+      score_drop_pct: 20                # Alert if score drops >20%
+      consecutive_decline: 3            # Alert after 3 consecutive declines
+      absence_rate: 15                  # Alert if absence >15%
+    timeout_per_turn_ms: 60000
+
+# ── Dimension 3: Inter-Agent Constraints ────────────────────────────────────
+inter_agent_constraints:
+  message_format:
+    required_fields:
+      - message_id
+      - sender_agent
+      - receiver_agent
+      - timestamp
+      - payload
+    max_payload_size_kb: 512
+    serialization: "json"
+    version_field_required: true
+
+  timeout:
+    agent_to_agent_request_ms: 30000    # Timeout for inter-agent request
+    overall_session_ms: 300000          # Max total session duration (5 min)
+    idle_timeout_ms: 120000             # Close session after 2 min idle
+
+  retry:
+    max_retries: 3
+    backoff_strategy: "exponential"     # exponential | linear | fixed
+    initial_backoff_ms: 500
+    max_backoff_ms: 10000
+    retry_on:
+      - timeout
+      - connection_error
+      - transient_failure
+
+  data_isolation:
+    student_pii_visible_to: ["teaching-agent"]  # Only teaching agent sees PII
+    score_data_visible_to: ["teaching-agent", "analytics-agent"]
+    session_data_visible_to: ["meta-orchestrator"]
+    cross_agent_data_sharing: "explicit_only"   # explicit_only | allowed_with_audit | open
+
+# ── Dimension 4: Skill Constraints ──────────────────────────────────────────
+skill_constraints:
+  invocation_limits:
+    max_total_skill_calls_per_session: 50
+    max_skill_calls_per_agent: 25
+    max_same_skill_repeat: 5            # Max consecutive calls to same skill
+    rate_limit:
+      per_skill_per_minute: 30
+      per_agent_per_minute: 60
+
+  nesting_depth:
+    max_depth: 3                        # Max nested skill calls
+    prevent_circular: true
+    detect_indirect_recursion: true
+
+  loop_detection:
+    enabled: true
+    max_iterations: 10                  # Max iterations in iterative skills
+    similarity_threshold: 0.95          # Stop if outputs converge
+    duplicate_output_prevention: true
+
+  fallback:
+    on_skill_not_found: "route_to_orchestrator"
+    on_skill_timeout: "return_partial_with_warning"
+    on_skill_error: "degrade_gracefully"
+    default_fallback_skill: "general_chat"
+
+# ── Dimension 5: Data Constraints ───────────────────────────────────────────
+data_constraints:
+  student_data:
+    row_level_security: true
+    rls_policy: "student_own_data_or_teacher_class"
+    fields_masked_from_student:
+      - other_student_scores
+      - class_rankings_detail
+      - teacher_notes
+    export_requires_audit: true
+    retention_days: 3650                # ~10 years for educational records
+
+  score_validation:
+    min_score: 0.0
+    max_score: 750.0
+    require_exam_date: true
+    require_subject: true
+    duplicate_check:
+      enabled: true
+      uniqueness_fields: ["student_id", "subject_id", "exam_date"]
+    anomaly_detection:
+      enabled: true
+      z_score_threshold: 3.0           # Flag scores >3 std dev from mean
+      impossible_jumps: 100            # Score change >100 points in 1 month
+
+  audit:
+    enabled: true
+    log_all_data_access: true
+    log_all_data_mutations: true
+    audit_retention_days: 365
+    required_fields:
+      - user_id
+      - action
+      - resource_type
+      - resource_id
+      - timestamp
+      - ip_address
+      - user_agent
+
+  embeddings:
+    max_batch_size: 500
+    dimensions: 1536
+    update_frequency_hours: 24
+    embedding_model: "deepseek-embed"
+    retry_on_failure: 3

@@ -1,0 +1,398 @@
+# =============================================================================
+# Smart Education Multi-Agent System — Skills Registry
+# =============================================================================
+# Defines all 17 skills across 4 agents (meta-orchestrator + 3 sub-agents).
+# Each skill has triggers, tools, model, and token budget.
+
+version: "1.0"
+updated: "2026-06-12"
+
+# ── Agent: Teaching Agent (教学智能体) ─────────────────────────────────────
+skills:
+  # Skill 1: Knowledge Diagnosis
+  - skill_id: "teach_diagnose"
+    name: "知识诊断"
+    description: "诊断学生的知识薄弱点，生成学情画像"
+    agent: "teaching-agent"
+    triggers:
+      - "诊断"
+      - "薄弱点"
+      - "知识掌握"
+      - "学情分析"
+      - "错题分析"
+    tools:
+      - "knowledge_diagnoser"
+      - "weakness_detector"
+      - "get_student_scores"
+      - "get_student_errors"
+      - "query_knowledge_graph"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.1
+    priority: 1
+    requires_student_context: true
+
+  # Skill 2: Adaptive Tutoring
+  - skill_id: "teach_tutor"
+    name: "自适应辅导"
+    description: "根据学生水平提供个性化教学辅导"
+    agent: "teaching-agent"
+    triggers:
+      - "辅导"
+      - "教我"
+      - "讲解"
+      - "怎么学"
+      - "不理解"
+    tools:
+      - "adaptive_tutor"
+      - "knowledge_retriever"
+      - "get_student_mastery"
+      - "query_knowledge_graph"
+      - "search_edu_resources"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.5
+    priority: 1
+    requires_student_context: true
+
+  # Skill 3: Exercise Generation
+  - skill_id: "teach_exercise"
+    name: "习题生成"
+    description: "根据知识点和难度生成针对性练习题"
+    agent: "teaching-agent"
+    triggers:
+      - "出题"
+      - "练习"
+      - "习题"
+      - "测试"
+      - "考试"
+    tools:
+      - "exercise_generator"
+      - "get_exercise_bank"
+      - "query_knowledge_graph"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.7
+    priority: 2
+    requires_student_context: false
+
+  # Skill 4: Learning Path Planning
+  - skill_id: "teach_path"
+    name: "学习路径规划"
+    description: "制定个性化的学习路径和学习计划"
+    agent: "teaching-agent"
+    triggers:
+      - "学习计划"
+      - "学习路径"
+      - "怎么安排"
+      - "复习计划"
+      - "备考"
+    tools:
+      - "learning_path_planner"
+      - "get_student_mastery"
+      - "query_knowledge_graph"
+      - "get_curriculum_standard"
+      - "get_schedule"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.3
+    priority: 1
+    requires_student_context: true
+
+  # Skill 5: Knowledge Expansion
+  - skill_id: "teach_expand"
+    name: "知识拓展"
+    description: "在基础知识之上提供拓展和深度学习内容"
+    agent: "teaching-agent"
+    triggers:
+      - "拓展"
+      - "深入"
+      - "了解更多"
+      - "相关知识"
+      - "延伸阅读"
+    tools:
+      - "knowledge_retriever"
+      - "search_edu_resources"
+      - "search_papers"
+      - "web_search"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.6
+    priority: 3
+    requires_student_context: false
+
+  # Skill 6: Exam Strategy
+  - skill_id: "teach_exam"
+    name: "考试策略"
+    description: "提供考试技巧、时间管理和应试策略"
+    agent: "teaching-agent"
+    triggers:
+      - "考试策略"
+      - "应试技巧"
+      - "提分"
+      - "答题技巧"
+      - "时间分配"
+    tools:
+      - "adaptive_tutor"
+      - "get_student_scores"
+      - "get_student_errors"
+    model: "deepseek-chat"
+    max_tokens: 3072
+    temperature: 0.4
+    priority: 2
+    requires_student_context: true
+
+  # ── Agent: Notetaking Agent (笔记智能体) ──────────────────────────────────
+
+  # Skill 7: Document Parsing
+  - skill_id: "note_parse"
+    name: "文档解析"
+    description: "解析上传的学习资料，提取文字、图表和结构"
+    agent: "notetaking-agent"
+    triggers:
+      - "上传"
+      - "解析"
+      - "识别"
+      - "提取文字"
+      - "OCR"
+    tools:
+      - "doc_parser"
+      - "extract_text_from_image"
+      - "extract_text_from_pdf"
+      - "upload_file"
+    model: "deepseek-chat"
+    max_tokens: 8192
+    temperature: 0.1
+    priority: 1
+    requires_student_context: false
+
+  # Skill 8: Note Structuring
+  - skill_id: "note_structure"
+    name: "笔记结构化"
+    description: "将学习笔记整理为结构化知识卡片"
+    agent: "notetaking-agent"
+    triggers:
+      - "整理笔记"
+      - "结构化"
+      - "知识卡片"
+      - "思维导图"
+      - "大纲"
+    tools:
+      - "note_structurer"
+      - "query_knowledge_graph"
+      - "knowledge_retriever"
+    model: "deepseek-chat"
+    max_tokens: 8192
+    temperature: 0.2
+    priority: 1
+    requires_student_context: false
+
+  # Skill 9: Knowledge Linking
+  - skill_id: "note_link"
+    name: "知识点关联"
+    description: "将笔记内容关联到知识图谱中的知识点"
+    agent: "notetaking-agent"
+    triggers:
+      - "关联知识点"
+      - "链接"
+      - "相关概念"
+      - "知识网络"
+    tools:
+      - "knowledge_retriever"
+      - "query_knowledge_graph"
+      - "graph_search"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.2
+    priority: 2
+    requires_student_context: false
+
+  # Skill 10: Review Generation
+  - skill_id: "note_review"
+    name: "复习生成"
+    description: "基于笔记内容自动生成复习材料和自测题"
+    agent: "notetaking-agent"
+    triggers:
+      - "复习"
+      - "自测"
+      - "生成题目"
+      - "回顾"
+      - "温习"
+    tools:
+      - "review_generator"
+      - "exercise_generator"
+      - "query_knowledge_graph"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.6
+    priority: 2
+    requires_student_context: true
+
+  # Skill 11: Knowledge Graph Navigation
+  - skill_id: "note_graph"
+    name: "知识图谱浏览"
+    description: "浏览和查询学科知识图谱，发现知识关联"
+    agent: "notetaking-agent"
+    triggers:
+      - "知识图谱"
+      - "知识点关系"
+      - "前置知识"
+      - "知识结构"
+    tools:
+      - "graph_search"
+      - "query_knowledge_graph"
+      - "search_content"
+    model: "deepseek-chat"
+    max_tokens: 3072
+    temperature: 0.1
+    priority: 3
+    requires_student_context: false
+
+  # ── Agent: Analytics Agent (分析智能体) ───────────────────────────────────
+
+  # Skill 12: Performance Analysis
+  - skill_id: "analyze_performance"
+    name: "成绩分析"
+    description: "分析学生成绩趋势、排名变化和强弱项"
+    agent: "analytics-agent"
+    triggers:
+      - "成绩分析"
+      - "成绩趋势"
+      - "排名"
+      - "进步"
+      - "退步"
+    tools:
+      - "performance_analyzer"
+      - "get_student_scores"
+      - "get_class_stats"
+      - "export_service"
+    model: "deepseek-chat"
+    max_tokens: 3072
+    temperature: 0.1
+    priority: 1
+    requires_student_context: true
+
+  # Skill 13: Weakness Detection
+  - skill_id: "analyze_weakness"
+    name: "薄弱点检测"
+    description: "识别学生在具体知识点上的薄弱环节"
+    agent: "analytics-agent"
+    triggers:
+      - "薄弱点"
+      - "失分"
+      - "易错"
+      - "难点"
+      - "高频错误"
+    tools:
+      - "weakness_detector"
+      - "get_student_errors"
+      - "query_knowledge_graph"
+      - "performance_analyzer"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.1
+    priority: 1
+    requires_student_context: true
+
+  # Skill 14: Early Warning
+  - skill_id: "analyze_warning"
+    name: "预警分析"
+    description: "检测学业风险，发出预警并建议干预措施"
+    agent: "analytics-agent"
+    triggers:
+      - "预警"
+      - "风险"
+      - "退步预警"
+      - "学业警示"
+      - "异常检测"
+    tools:
+      - "early_warning"
+      - "get_student_scores"
+      - "get_class_stats"
+      - "send_notification"
+    model: "deepseek-chat"
+    max_tokens: 3072
+    temperature: 0.1
+    priority: 1
+    requires_student_context: true
+
+  # Skill 15: Growth Report
+  - skill_id: "analyze_growth"
+    name: "成长报告"
+    description: "生成学生学业成长综合性报告"
+    agent: "analytics-agent"
+    triggers:
+      - "成长报告"
+      - "学期报告"
+      - "综合评价"
+      - "进步报告"
+      - "学情总览"
+    tools:
+      - "growth_reporter"
+      - "performance_analyzer"
+      - "weakness_detector"
+      - "get_student_scores"
+      - "export_service"
+    model: "deepseek-chat"
+    max_tokens: 8192
+    temperature: 0.2
+    priority: 2
+    requires_student_context: true
+
+  # Skill 16: Class Overview
+  - skill_id: "analyze_class"
+    name: "班级总览"
+    description: "班级整体学情分析、分布统计和对比"
+    agent: "analytics-agent"
+    triggers:
+      - "班级"
+      - "全班"
+      - "整体情况"
+      - "班级对比"
+      - "年级"
+    tools:
+      - "performance_analyzer"
+      - "get_class_stats"
+      - "export_service"
+    model: "deepseek-chat"
+    max_tokens: 4096
+    temperature: 0.1
+    priority: 2
+    requires_student_context: false
+
+  # ── Agent: Meta-Orchestrator (元编排器) ────────────────────────────────────
+
+  # Skill 17: Multi-Agent Collaboration
+  - skill_id: "orchestrate_collaborate"
+    name: "多智能体协作"
+    description: "复杂问题需要多智能体协作时的综合编排"
+    agent: "meta-orchestrator"
+    triggers:
+      - "综合分析"
+      - "全面评估"
+      - "学习规划"
+      - "升学指导"
+      - "综合报告"
+    tools:
+      - "task_planner"
+      - "agent_router"
+      - "result_aggregator"
+      - "conflict_arbitrator"
+    model: "deepseek-chat"
+    max_tokens: 8192
+    temperature: 0.3
+    priority: 1
+    requires_student_context: true
+
+# ── Global Skill Settings ───────────────────────────────────────────────────
+global_skill_settings:
+  default_model: "deepseek-chat"
+  default_max_tokens: 4096
+  default_temperature: 0.3
+  max_iterative_skill_depth: 10
+  skill_timeout_ms: 60000
+  enable_skill_chain: true          # Allow chaining skills in sequence
+  enable_skill_parallel: true       # Allow parallel skill execution
+  skill_cache_ttl_seconds: 300      # Cache skill results for 5 min
+  on_skill_not_found: "fallback_to_general_chat"
+  log_all_skill_invocations: true

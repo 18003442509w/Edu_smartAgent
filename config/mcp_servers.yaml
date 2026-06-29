@@ -1,0 +1,207 @@
+# =============================================================================
+# Smart Education Multi-Agent System — MCP Server Registry
+# =============================================================================
+# Defines all Model Context Protocol servers available to the system.
+# Each server can be enabled/disabled and configured independently.
+
+version: "1.0"
+
+servers:
+  # ── Educational Resource Search ───────────────────────────────────────────
+  edu-search:
+    enabled: true
+    display_name: "教育资源搜索"
+    description: "搜索教学资源、教案、习题库等教育内容"
+    transport:
+      type: "stdio"
+    command: "python"
+    args:
+      - "-m"
+      - "mcp_servers.edu_search.server"
+    env:
+      PYTHONPATH: "${PROJECT_ROOT}"
+      EDU_SEARCH_CACHE_TTL: "3600"
+    auto_approve:
+      - "search_edu_resources"
+      - "get_lesson_plan"
+      - "get_exercise_bank"
+    require_approval: []
+    timeout_ms: 15000
+    max_retries: 2
+
+  # ── ArXiv Academic Search ─────────────────────────────────────────────────
+  arxiv:
+    enabled: true
+    display_name: "ArXiv学术搜索"
+    description: "搜索ArXiv上的学术论文和预印本"
+    transport:
+      type: "stdio"
+    command: "npx"
+    args:
+      - "-y"
+      - "@anthropic/mcp-server-arxiv"
+    env: {}
+    auto_approve:
+      - "search_papers"
+      - "get_paper_summary"
+    require_approval:
+      - "download_paper"
+    timeout_ms: 20000
+    max_retries: 2
+
+  # ── Web Search ────────────────────────────────────────────────────────────
+  web-search:
+    enabled: true
+    display_name: "网络搜索"
+    description: "通用网络搜索，用于查找教育相关的最新内容"
+    transport:
+      type: "stdio"
+    command: "npx"
+    args:
+      - "-y"
+      - "@anthropic/mcp-server-brave-search"
+    env:
+      BRAVE_API_KEY: "${BRAVE_API_KEY}"
+    auto_approve:
+      - "web_search"
+      - "news_search"
+    require_approval: []
+    timeout_ms: 20000
+    max_retries: 2
+
+  # ── OCR Service ───────────────────────────────────────────────────────────
+  ocr:
+    enabled: true
+    display_name: "文字识别服务"
+    description: "OCR识别上传的图片、PDF文档中的文字"
+    transport:
+      type: "stdio"
+    command: "python"
+    args:
+      - "-m"
+      - "mcp_servers.ocr.server"
+    env:
+      PYTHONPATH: "${PROJECT_ROOT}"
+      OCR_ENGINE: "paddleocr"           # paddleocr | tesseract | azure
+      OCR_LANGUAGES: "ch,en"
+    auto_approve:
+      - "extract_text_from_image"
+      - "extract_text_from_pdf"
+    require_approval:
+      - "batch_ocr"
+    timeout_ms: 60000
+    max_retries: 1
+
+  # ── Textbook Content ──────────────────────────────────────────────────────
+  textbook:
+    enabled: true
+    display_name: "教材内容服务"
+    description: "获取教材章节内容、课程标准、知识点体系"
+    transport:
+      type: "stdio"
+    command: "python"
+    args:
+      - "-m"
+      - "mcp_servers.textbook.server"
+    env:
+      PYTHONPATH: "${PROJECT_ROOT}"
+      TEXTBOOK_DATA_DIR: "${PROJECT_ROOT}/data/textbooks"
+      CURRICULUM_STANDARDS_DIR: "${PROJECT_ROOT}/data/standards"
+    auto_approve:
+      - "get_chapter"
+      - "search_content"
+      - "get_curriculum_standard"
+    require_approval: []
+    timeout_ms: 10000
+    max_retries: 2
+
+  # ── Calendar Integration ──────────────────────────────────────────────────
+  calendar:
+    enabled: false                      # Disabled by default — requires user setup
+    display_name: "日历集成"
+    description: "课程表管理、考试日程、学习计划提醒"
+    transport:
+      type: "stdio"
+    command: "python"
+    args:
+      - "-m"
+      - "mcp_servers.calendar.server"
+    env:
+      PYTHONPATH: "${PROJECT_ROOT}"
+      CALENDAR_BACKEND: "local"        # local | google | microsoft
+    auto_approve:
+      - "get_schedule"
+      - "get_upcoming_exams"
+    require_approval:
+      - "create_event"
+      - "modify_event"
+      - "delete_event"
+    timeout_ms: 10000
+    max_retries: 2
+
+  # ── Notification Service ──────────────────────────────────────────────────
+  notification:
+    enabled: true
+    display_name: "通知服务"
+    description: "学习提醒、预警通知、报告推送"
+    transport:
+      type: "stdio"
+    command: "python"
+    args:
+      - "-m"
+      - "mcp_servers.notification.server"
+    env:
+      PYTHONPATH: "${PROJECT_ROOT}"
+      NOTIFICATION_CHANNELS: "in_app"   # in_app | email | sms | wechat
+    auto_approve:
+      - "send_notification"
+      - "get_notification_status"
+    require_approval:
+      - "send_bulk_notification"
+      - "configure_alert_rules"
+    timeout_ms: 10000
+    max_retries: 3
+
+  # ── File Storage ──────────────────────────────────────────────────────────
+  file-storage:
+    enabled: true
+    display_name: "文件存储"
+    description: "上传/下载课件、笔记附件、学习资料"
+    transport:
+      type: "stdio"
+    command: "python"
+    args:
+      - "-m"
+      - "mcp_servers.file_storage.server"
+    env:
+      PYTHONPATH: "${PROJECT_ROOT}"
+      STORAGE_BACKEND: "local"          # local | s3 | minio
+      STORAGE_BASE_PATH: "${PROJECT_ROOT}/data/files"
+      MAX_FILE_SIZE_MB: "50"
+    auto_approve:
+      - "list_files"
+      - "get_file_info"
+      - "download_file"
+    require_approval:
+      - "upload_file"
+      - "delete_file"
+      - "share_file"
+    timeout_ms: 30000
+    max_retries: 2
+
+# ── Global MCP Settings ─────────────────────────────────────────────────────
+global:
+  connection_timeout_ms: 5000
+  health_check_interval_seconds: 30
+  health_check_timeout_ms: 3000
+  startup_order:
+    - edu-search
+    - textbook
+    - ocr
+    - file-storage
+    - notification
+    - web-search
+    - arxiv
+    - calendar
+  graceful_shutdown_timeout_ms: 10000
+  log_level: "info"
